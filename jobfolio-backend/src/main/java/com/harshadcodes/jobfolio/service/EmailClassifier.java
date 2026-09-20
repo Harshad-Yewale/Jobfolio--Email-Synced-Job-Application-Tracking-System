@@ -31,9 +31,16 @@ public class EmailClassifier {
             "application received", "we have received"
     );
 
-    // Returns null if nothing matches - not every email is status-relevant
+    // Signals that this email is a platform's confirmation of a NEW application
+    // being submitted (LinkedIn, Indeed)
+    private static final List<String> NEW_APPLICATION_KEYWORDS = List.of(
+            "your application was sent to", "indeed application:"
+    );
+
+    // Returns null if nothing matches - not every email is status-relevant.
+    // (non-AI) sync pipeline.
     public ApplicationStatus classify(String subject, String snippet) {
-        String text = ((subject == null ? "" : subject) + " " + (snippet == null ? "" : snippet)).toLowerCase();
+        String text = buildText(subject, snippet);
 
         if (containsAny(text, REJECTED_KEYWORDS)) return ApplicationStatus.REJECTED;
         if (containsAny(text, OFFER_KEYWORDS)) return ApplicationStatus.OFFER;
@@ -42,6 +49,21 @@ public class EmailClassifier {
         if (containsAny(text, RECEIVED_KEYWORDS)) return ApplicationStatus.RECEIVED;
 
         return null;
+    }
+
+    // True if this looks like a LinkedIn/Indeed "application submitted" confirmation
+    public boolean isNewApplicationSignal(String subject, String snippet) {
+        return containsAny(buildText(subject, snippet), NEW_APPLICATION_KEYWORDS);
+    }
+
+    // Level 1 gate for the AI pipeline: is this email worth sending to Groq at all?
+    // True if it matches any status keyword OR looks like a new-application confirmation.
+    public boolean isJobRelated(String subject, String snippet) {
+        return classify(subject, snippet) != null || isNewApplicationSignal(subject, snippet);
+    }
+
+    private String buildText(String subject, String snippet) {
+        return ((subject == null ? "" : subject) + " " + (snippet == null ? "" : snippet)).toLowerCase();
     }
 
     private boolean containsAny(String text, List<String> keywords) {
