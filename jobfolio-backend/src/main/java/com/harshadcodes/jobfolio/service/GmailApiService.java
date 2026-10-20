@@ -8,6 +8,7 @@ import com.google.api.services.gmail.model.Message;
 import com.google.api.services.gmail.model.MessagePart;
 import com.google.api.services.gmail.model.MessagePartHeader;
 import com.google.api.services.gmail.model.Profile;
+import com.harshadcodes.jobfolio.dto.response.EmailContent;
 import com.harshadcodes.jobfolio.dto.response.GmailMessageDto;
 import com.harshadcodes.jobfolio.entity.EmailConnection;
 import lombok.RequiredArgsConstructor;
@@ -72,6 +73,83 @@ public class GmailApiService {
         }
 
         return results;
+    }
+
+    public EmailContent fetchFullMessage(EmailConnection connection, String messageId) throws Exception {
+        String accessToken = gmailOAuthService.getValidAccessToken(connection);
+        Gmail gmail = buildGmailClient(accessToken);
+
+        Message message = gmail.users().messages().get("me", messageId)
+                .setFormat("full")
+                .execute();
+
+        String subject = "";
+        String from = "";
+        MessagePart payload = message.getPayload();
+
+        if (payload != null && payload.getHeaders() != null) {
+            for (MessagePartHeader header : payload.getHeaders()) {
+                if (header.getName().equalsIgnoreCase("Subject")) {
+                    subject = header.getValue();
+                } else if (header.getName().equalsIgnoreCase("From")) {
+                    from = header.getValue();
+                }
+            }
+        }
+
+        String body = extractReadableBody(payload);
+
+        return new EmailContent(messageId, subject, from, body);
+    }
+
+    // Walks the MIME part tree looking for text/plain first, falling back to
+    // text/html (converted to plain text) if no plain-text part exists
+    private String extractReadableBody(MessagePart part) {
+        if (part == null) return "";
+
+        String plainText = findPartByMimeType(part, "text/plain");
+        if (plainText != null && !plainText.isBlank()) {
+            return cleanText(decodeBase64(plainText));
+        }
+
+        String html = findPartByMimeType(part, "text/html");
+        if (html != null && !html.isBlank()) {
+            String decodedHtml = decodeBase64(html);
+            return cleanText(org.jsoup.Jsoup.parse(decodedHtml).text());
+        }
+
+        return "";
+    }
+
+    // Strips invisible/zero-width Unicode characters (common in HTML email
+    // templates as layout padding) and collapses excess whitespace, so we
+    // don't waste tokens on characters that carry no real information
+    private String cleanText(String text) {
+        if (text == null) return "";
+
+        String withoutInvisibles = text.replaceAll("[\\p{Cf}\\p{Co}\\u034F\\u200B-\\u200F\\uFEFF]", "");
+        return withoutInvisibles.replaceAll("\\s+", " ").trim();
+    }
+
+    private String findPartByMimeType(MessagePart part, String mimeType) {
+        if (part.getMimeType() != null && part.getMimeType().equalsIgnoreCase(mimeType)
+                && part.getBody() != null && part.getBody().getData() != null) {
+            return part.getBody().getData();
+        }
+
+        if (part.getParts() != null) {
+            for (MessagePart child : part.getParts()) {
+                String result = findPartByMimeType(child, mimeType);
+                if (result != null) return result;
+            }
+        }
+
+        return null;
+    }
+
+    private String decodeBase64(String data) {
+        byte[] decoded = java.util.Base64.getUrlDecoder().decode(data);
+        return new String(decoded, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private GmailMessageDto toDto(Message message) {
