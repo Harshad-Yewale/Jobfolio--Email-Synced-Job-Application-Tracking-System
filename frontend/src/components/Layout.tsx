@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { useReviewCount } from '../hooks/useEmailReview';
 
 const navSections = [
   {
@@ -12,6 +13,7 @@ const navSections = [
       { to: '/search', label: 'Search' },
       { to: '/applications', label: 'Applications' },
       { to: '/saved-jobs', label: 'Saved Jobs' },
+      { to: '/ai-review', label: 'Email Review' },
     ],
   },
   {
@@ -22,6 +24,7 @@ const navSections = [
 
 function Layout() {
   const { user, logout } = useAuthStore();
+  const { data: reviewCount } = useReviewCount();
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
@@ -39,8 +42,8 @@ function Layout() {
           bottom: 0,
         }}
       >
-        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: '#fff', padding: '0 8px',display:"flex", gap:"12px", alignItems:"center" }}>
-          <img src='/logo.png'alt='logo' style={{ width: 32, height: 32, objectFit: 'contain' }}/>
+        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: '#fff', padding: '0 8px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <img src="/logo.png" alt="logo" style={{ width: 32, height: 32, objectFit: 'contain' }} />
           Jobfolio
         </div>
 
@@ -54,7 +57,9 @@ function Layout() {
                 key={link.to}
                 to={link.to}
                 style={({ isActive }) => ({
-                  display: 'block',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
                   padding: '8px 8px',
                   borderRadius: 8,
                   fontSize: 14,
@@ -63,7 +68,21 @@ function Layout() {
                   background: isActive ? 'rgba(255,255,255,0.06)' : 'transparent',
                 })}
               >
-                {link.label}
+                <span>{link.label}</span>
+                {link.to === '/ai-review' && !!reviewCount && reviewCount > 0 && (
+                  <span
+                    style={{
+                      background: 'var(--accent)',
+                      color: '#fff',
+                      borderRadius: 10,
+                      padding: '1px 7px',
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {reviewCount}
+                  </span>
+                )}
               </NavLink>
             ))}
           </div>

@@ -137,7 +137,7 @@ function DashboardPage() {
                     <strong>{event.company}</strong> — {event.jobTitle}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--ink-soft)', marginTop: 2 }}>
-                    {event.oldStatus ? `${event.oldStatus} → ${event.newStatus}` : event.newStatus}
+                    {event.oldStatus === null ? `Applied to ${event.company}` : `${event.company} moved to ${event.newStatus}`}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

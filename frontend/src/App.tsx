@@ -11,6 +11,7 @@ import SearchPage from './pages/SearchPage';
 import SavedJobsPage from './pages/SavedJobsPage';
 import SettingsPage from './pages/SettingsPage';
 import LandingPage from './pages/LandingPage';
+import AiReviewPage from './pages/AiReviewPage';
 
 function App() {
   const rehydrate = useAuthStore((state) => state.rehydrate);
@@ -28,6 +29,7 @@ function App() {
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
+            <Route path="/ai-review" element={<AiReviewPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/saved-jobs" element={<SavedJobsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
