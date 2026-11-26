@@ -27,5 +27,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     @Query("SELECT a FROM Application a WHERE a.userId = :userId AND a.appliedDate >= :since")
     List<Application> findByUserIdSince(Long userId, LocalDateTime since);
 
+    List<Application> findByUserIdAndCompanyIgnoreCaseAndJobTitleIgnoreCaseAndStatusNotIn(
+            Long userId, String company, String jobTitle, List<ApplicationStatus> statuses);
+
 
 }

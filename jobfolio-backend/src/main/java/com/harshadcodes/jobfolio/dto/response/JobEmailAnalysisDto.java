@@ -3,9 +3,6 @@ package com.harshadcodes.jobfolio.dto.response;
 import com.harshadcodes.jobfolio.entity.ApplicationStatus;
 import com.harshadcodes.jobfolio.entity.JobEmailEventType;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-
 public record JobEmailAnalysisDto(
         JobEmailEventType eventType,
         String company,
@@ -13,9 +10,9 @@ public record JobEmailAnalysisDto(
         ApplicationStatus applicationStatus,
         String applicationSource,
         String location,
-        LocalDate interviewDate,
-        LocalTime interviewTime,
-        LocalDate assessmentDeadline,
+        String interviewDate,
+        String interviewTime,
+        String assessmentDeadline,
         String summary,
         double confidence
 ) {}

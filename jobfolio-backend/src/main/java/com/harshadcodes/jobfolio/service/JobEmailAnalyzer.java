@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.type.LogicalType;
 import com.harshadcodes.jobfolio.dto.response.EmailContent;
 import com.harshadcodes.jobfolio.dto.response.JobEmailAnalysisDto;
 import com.harshadcodes.jobfolio.entity.JobEmailEventType;
+import com.harshadcodes.jobfolio.exception.AiAnalysisException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -93,6 +94,11 @@ public class JobEmailAnalyzer {
         You MUST use exactly these field names, with no additions, renames, or
         omissions:
         %s
+        DATES AND TIMES
+        interviewDate and assessmentDeadline must be written as yyyy-MM-dd (for
+        example 2026-10-31), and interviewTime as HH:mm in 24-hour format. If the
+        email gives only a vague time such as "next week", or no date at all,
+        return JSON null.
         """;
 
     public JobEmailAnalyzer(ChatClient.Builder builder) {
@@ -105,37 +111,43 @@ public class JobEmailAnalyzer {
                 .setCoercion(CoercionInputShape.EmptyString, CoercionAction.AsNull);
     }
 
+    // Keeps the never-throws behavior for callers like the test controller
     public JobEmailAnalysisDto analyze(EmailContent email) {
+        try {
+            return analyzeOrThrow(email);
+        } catch (AiAnalysisException e) {
+            return safeFallback();
+        }
+    }
+
+    // The real pipeline uses this one, so a Groq failure is distinguishable
+// from a genuine "not job related" result
+    public JobEmailAnalysisDto analyzeOrThrow(EmailContent email) {
         String truncatedBody = truncate(email.body(), MAX_BODY_CHARS);
-        String systemPromptWithSchema = SYSTEM_PROMPT_BASE + outputConverter.getFormat();;
+        String systemPromptWithSchema = SYSTEM_PROMPT_BASE.formatted(outputConverter.getFormat());
 
         String userContent = """
-                Subject: %s
-                From: %s
-                
-                Body:
-                %s
-                """.formatted(email.subject(), email.from(), truncatedBody);
-
-        String rawJson = null;
-        String cleanedJson = null;
+            Subject: %s
+            From: %s
+            
+            Body:
+            %s
+            """.formatted(email.subject(), email.from(), truncatedBody);
 
         try {
-            rawJson = chatClient.prompt()
+            String rawJson = chatClient.prompt()
                     .system(systemPromptWithSchema)
                     .user(userContent)
                     .call()
                     .content();
 
-            cleanedJson = stripCodeFences(rawJson);
-            return objectMapper.readValue(cleanedJson, JobEmailAnalysisDto.class);
+            return objectMapper.readValue(stripCodeFences(rawJson), JobEmailAnalysisDto.class);
         } catch (Exception e) {
-            log.error("AI analysis failed for subject '{}'\nRAW: {}\nCLEANED: {}\nERROR: {}",
-                    email.subject(), rawJson, cleanedJson, e.getMessage());
-            return safeFallback();
+            // Message id only: no raw model output or email content in logs
+            log.error("AI analysis failed for message {}: {}", email.messageId(), e.getMessage());
+            throw new AiAnalysisException("AI analysis failed", e);
         }
     }
-
     private String stripCodeFences(String text) {
         if (text == null) return "";
         String trimmed = text.trim();
