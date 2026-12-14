@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN job_search_unlocked BOOLEAN NOT NULL DEFAULT FALSE;

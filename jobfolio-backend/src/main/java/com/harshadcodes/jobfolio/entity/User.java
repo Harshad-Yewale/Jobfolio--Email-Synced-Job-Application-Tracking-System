@@ -26,4 +26,10 @@ public class User {
     private String password;
 
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    private boolean jobSearchUnlocked = false;
+
+    private int jobSearchFailedAttempts = 0;
+
+    private LocalDateTime jobSearchLockedUntil;
 }

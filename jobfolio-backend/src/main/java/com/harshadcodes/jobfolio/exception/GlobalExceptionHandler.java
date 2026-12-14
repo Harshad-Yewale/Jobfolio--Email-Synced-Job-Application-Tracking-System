@@ -71,6 +71,11 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(HttpStatus.SERVICE_UNAVAILABLE.value(), ex.getMessage(), LocalDateTime.now());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
     }
+    @ExceptionHandler(JobSearchAccessException.class)
+    public ResponseEntity<ErrorResponse> handleJobSearchAccess(JobSearchAccessException ex) {
+        ErrorResponse error = new ErrorResponse(ex.getStatus().value(), ex.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(ex.getStatus()).body(error);
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {

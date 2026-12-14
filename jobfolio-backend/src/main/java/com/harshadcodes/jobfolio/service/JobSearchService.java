@@ -35,6 +35,7 @@ public class JobSearchService {
 
     private static final String JOBSPY = "jobspy";
     private static final String FREEHIRE = "freehire";
+    private final JobSearchAccessService accessService;
 
     // Backstop only: the RestClient read timeouts are what actually free the threads
     private static final long SOURCE_TIMEOUT_SECONDS = 70;
@@ -61,6 +62,8 @@ public class JobSearchService {
     }
 
     public JobSearchResponse searchJobs(JobSearchRequest request) {
+
+        accessService.requireUnlocked();
         JobProvider provider = request.getProvider() == null ? JobProvider.ALL : request.getProvider();
 
         boolean useJobSpy = provider != JobProvider.FREEHIRE;
