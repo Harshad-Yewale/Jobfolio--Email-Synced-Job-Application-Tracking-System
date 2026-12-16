@@ -144,9 +144,9 @@ public class FreeHireClient {
 
     private JobResponse toJobResponse(FreeHireSearchResponse.Job job) {
         JobResponse result = new JobResponse();
-        result.setTitle(job.title());
-        result.setCompany(job.company());
-        result.setLocation(job.location());
+        result.setTitle(clip(job.title(), 200));
+        result.setCompany(clip(job.company(), 200));
+        result.setLocation(clip(job.location(), 200));
         result.setJobUrl(resolveUrl(job));
         result.setSite(SITE_NAME);
         result.setDatePosted(shortDate(job.postedAt()));
@@ -156,16 +156,32 @@ public class FreeHireClient {
     }
 
     private String resolveUrl(FreeHireSearchResponse.Job job) {
-        if (job.url() != null && !job.url().isBlank()) {
-            return job.url();
-        }
-        if (job.applyUrl() != null && !job.applyUrl().isBlank()) {
-            return job.applyUrl();
+        for (String candidate : new String[] { job.url(), job.applyUrl() }) {
+            if (isUsableUrl(candidate)) {
+                return candidate;
+            }
         }
         if (job.publicSlug() != null && !job.publicSlug().isBlank()) {
             return "https://freehire.me/jobs/" + job.publicSlug();
         }
         return null;
+    }
+
+    // Third-party data: only plain web links, and only ones that fit the job_url column (500 characters)
+    private boolean isUsableUrl(String value) {
+        if (value == null || value.isBlank() || value.length() > 500) {
+            return false;
+        }
+        String lower = value.trim().toLowerCase();
+        return lower.startsWith("https://") || lower.startsWith("http://");
+    }
+
+    // Keeps values inside the database column sizes so Mark Applied and Save can't fail on length
+    private String clip(String value, int max) {
+        if (value == null || value.length() <= max) {
+            return value;
+        }
+        return value.substring(0, max - 1) + "…";
     }
 
     private String shortDate(String postedAt) {

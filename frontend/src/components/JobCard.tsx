@@ -7,9 +7,25 @@ interface JobCardProps {
   job: Job;
 }
 
+const MAX_LOCATION_PARTS = 2;
+const MAX_LOCATION_CHARS = 60;
+
+// Display only: saving and applying still use the full job.location.
+// FreeHire joins every city a posting covers with ";", while commas stay inside one place.
+function formatLocation(location: string): string {
+  const parts = location.split(';').map((part) => part.trim()).filter(Boolean);
+  const shown = parts.slice(0, MAX_LOCATION_PARTS).join('; ');
+  const hidden = parts.length - MAX_LOCATION_PARTS;
+  const clipped = shown.length > MAX_LOCATION_CHARS ? `${shown.slice(0, MAX_LOCATION_CHARS - 1)}…` : shown;
+  return hidden > 0 ? `${clipped} +${hidden} more` : clipped;
+}
+
 function JobCard({ job }: JobCardProps) {
   const createApplication = useCreateApplication();
   const saveJob = useSaveJob();
+
+  const applied = job.alreadyApplied || createApplication.isSuccess;
+  const locationText = job.location ? formatLocation(job.location) : '';
 
   const handleMarkApplied = () => {
     createApplication.mutate(
@@ -61,14 +77,23 @@ function JobCard({ job }: JobCardProps) {
       </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--ink-soft)' }}>
-        {job.location && <span>{job.location}</span>}
-        {job.site && <span className="mono">{job.site}</span>}
+        {locationText && <span title={job.location ?? undefined}>{locationText}</span>}
+        {job.site === 'freehire' ? (
+          <span>
+            via{' '}
+            <a href="https://freehire.me" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
+              freehire.me
+            </a>
+          </span>
+        ) : (
+          job.site && <span className="mono">{job.site}</span>
+        )}
         {job.date_posted && <span>{job.date_posted}</span>}
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
         {job.job_url ? (
-         <a 
+          <a
             href={job.job_url}
             target="_blank"
             rel="noopener noreferrer"
@@ -94,19 +119,19 @@ function JobCard({ job }: JobCardProps) {
 
         <button
           onClick={handleMarkApplied}
-          disabled={job.alreadyApplied || createApplication.isPending}
+          disabled={applied || createApplication.isPending}
           style={{
             flex: 1,
             padding: '8px 14px',
             borderRadius: 8,
             fontSize: 13,
-            border: job.alreadyApplied ? '1px solid var(--line)' : 'none',
-            background: job.alreadyApplied ? 'var(--bg)' : 'var(--accent)',
-            color: job.alreadyApplied ? 'var(--ink-soft)' : '#fff',
-            cursor: job.alreadyApplied ? 'default' : 'pointer',
+            border: applied ? '1px solid var(--line)' : 'none',
+            background: applied ? 'var(--bg)' : 'var(--accent)',
+            color: applied ? 'var(--ink-soft)' : '#fff',
+            cursor: applied ? 'default' : 'pointer',
           }}
         >
-          {job.alreadyApplied ? '✓ Applied' : createApplication.isPending ? 'Adding...' : 'Mark Applied'}
+          {applied ? '✓ Applied' : createApplication.isPending ? 'Adding...' : 'Mark Applied'}
         </button>
       </div>
     </div>
