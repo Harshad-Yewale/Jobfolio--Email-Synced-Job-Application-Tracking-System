@@ -7,6 +7,7 @@ import AddApplicationModal from '../components/addApplicationModel';
 import type { ApplicationStatus } from '../types/application';
 import Skeleton from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
+import { KanbanDeleteProvider, DeleteModeButton } from '../components/KanbanDeleteProvider'
 import { useNavigate } from 'react-router-dom';
 
 function ApplicationsPage() {
@@ -22,6 +23,12 @@ function ApplicationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+  if (selectedId !== null && applications && !applications.some((a) => a.id === selectedId)) {
+    setSelectedId(null);
+  }
+}, [applications, selectedId]);
+
   const handleDrop = (applicationId: number, newStatus: ApplicationStatus) => {
     updateStatus.mutate(
       { id: applicationId, status: newStatus },
@@ -33,6 +40,7 @@ function ApplicationsPage() {
   };
 
   return (
+    <KanbanDeleteProvider locked={locked}>
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
       {/* Fixed header row - never scrolls */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, flexShrink: 0 }}>
@@ -60,12 +68,15 @@ function ApplicationsPage() {
               : 'Drag cards between columns to update status. Accepted and Rejected are final.'}
           </p>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          style={{ padding: '10px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          + Add Application
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <DeleteModeButton locked={locked} />
+          <button
+            onClick={() => setShowAddModal(true)}
+            style={{ padding: '10px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            + Add Application
+          </button>
+        </div>
       </div>
 
       {/* Scrollable board region - owns its own horizontal scroll, independent of header */}
@@ -116,6 +127,7 @@ function ApplicationsPage() {
       <TimelineDrawer applicationId={selectedId} onClose={() => setSelectedId(null)} />
       {showAddModal && <AddApplicationModal onClose={() => setShowAddModal(false)} />}
     </div>
+    </KanbanDeleteProvider>
   );
 }
 

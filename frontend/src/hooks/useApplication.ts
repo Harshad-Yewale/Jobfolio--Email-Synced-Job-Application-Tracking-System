@@ -25,10 +25,14 @@ export const useUpdateApplicationStatus = () => {
 
 export const useDeleteApplication = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (id: number) => applicationsApi.deleteApplication(id),
-    onSuccess: () => {
+    mutationFn: applicationsApi.deleteApplication,
+    // onSettled, not onSuccess: after a failed delete the board refreshes too,
+    // which helps if the card was already deleted elsewhere
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['applications'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 };
